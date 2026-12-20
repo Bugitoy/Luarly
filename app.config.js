@@ -20,6 +20,13 @@ const inviteIntentFilters = inviteHost
     ]
   : [];
 
+// Free builds (EXPO_PUBLIC_MONETIZATION_ENABLED isn't "1", same rule as
+// constants/monetization.ts) drop Google Play's billing permission, which
+// react-native-purchases adds. Play labels the store listing "In-app purchases"
+// whenever the manifest has it, even though the free build sells nothing.
+const monetizationEnabled = process.env.EXPO_PUBLIC_MONETIZATION_ENABLED === "1";
+const billingBlockedPermissions = monetizationEnabled ? [] : ["com.android.vending.BILLING"];
+
 // Firebase Android push config: drop google-services.json in the repo root (or
 // point GOOGLE_SERVICES_JSON at it) before running `expo prebuild` / `expo run:android`.
 // Only attach it when its client matches `android.package` so renaming the package
@@ -85,6 +92,10 @@ module.exports = {
     android: {
       ...appJson.expo.android,
       ...(googleServicesFile ? { googleServicesFile } : {}),
+      blockedPermissions: [
+        ...(appJson.expo.android.blockedPermissions ?? []),
+        ...billingBlockedPermissions,
+      ],
       intentFilters: [...(appJson.expo.android.intentFilters ?? []), ...inviteIntentFilters],
       config: {
         googleMaps: {
